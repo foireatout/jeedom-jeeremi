@@ -106,7 +106,7 @@ function postCallback(array $payload) {
     }
 
     $decoded = json_decode($trimmedOut, true);
-    if (!is_array($decoded) || ($decoded['state'] ?? '') !== 'ok') {
+    if (!is_array($decoded)) {
         dlog('error', 'Réponse invalide handler Jeedom : ' . substr($trimmedOut, 0, 250));
         return false;
     }
@@ -304,6 +304,29 @@ function wsConnect($host, $path) {
     return $fp;
 }
 
+function checkMaxDowntime(&$disconnectedSince, $maxDowntimeSeconds) {
+    if ($disconnectedSince === null) {
+        $disconnectedSince = time();
+    }
+    $downtime = time() - $disconnectedSince;
+    if ($downtime >= $maxDowntimeSeconds) {
+        dlog('error', "Connexion WebSocket UrbanHello perdue depuis plus d'une heure ({$downtime}s) sans reconnexion possible. Arrêt du démon (Jeedom tentera de le relancer).");
+        exit(1);
+    }
+}
+
+function sleepWithDowntimeCap($seconds, &$running, &$disconnectedSince, $maxDowntimeSeconds) {
+    checkMaxDowntime($disconnectedSince, $maxDowntimeSeconds);
+    $remaining = $maxDowntimeSeconds - (time() - $disconnectedSince);
+    $actualWait = max(1, min((int) $seconds, $remaining));
+    for ($s = 0; $s < $actualWait && $running; $s++) {
+        sleep(1);
+    }
+    if ($running) {
+        checkMaxDowntime($disconnectedSince, $maxDowntimeSeconds);
+    }
+}
+
 dlog('info', 'Démarrage du démon LiveQuery JeeRemi (PID ' . getmypid() . ')');
 
 $host  = $config['wsHost'] ?? 'remi2.urbanhello.com';
@@ -314,6 +337,8 @@ $remis = is_array($config['remis'] ?? null) ? $config['remis'] : [];
 
 $backoff = 30;
 $forceTokenRefresh = false;
+$maxDowntimeSeconds = 3600; // 1 heure max sans connexion WSS active avant arrêt du démon
+$disconnectedSince = time();
 
 while ($running) {
     if (function_exists('pcntl_signal_dispatch')) {
@@ -325,18 +350,26 @@ while ($running) {
             'action'       => 'refresh_config',
             'forceRefresh' => $forceTokenRefresh,
         ]);
-        if (is_array($ref) && ($ref['state'] ?? '') === 'ok') {
-            $token = (string) ($ref['token'] ?? '');
-            $remis = is_array($ref['remis'] ?? null) ? $ref['remis'] : [];
-            $forceTokenRefresh = false;
+        if (is_array($ref)) {
+            if (($ref['state'] ?? '') === 'auth_error') {
+                dlog('error', 'Identifiants UrbanHello invalides ou manquants : arrêt définitif du démon.');
+                exit(2);
+            }
+            if (($ref['state'] ?? '') === 'ok') {
+                $token = (string) ($ref['token'] ?? '');
+                $remis = is_array($ref['remis'] ?? null) ? $ref['remis'] : [];
+                $forceTokenRefresh = false;
+                if (empty($remis)) {
+                    dlog('warning', 'Aucun équipement REMI actif à surveiller : arrêt du démon.');
+                    exit(0);
+                }
+            }
         }
     }
 
     if ($token === '' || empty($remis)) {
         dlog('warning', "Session ou équipements REMI absents, nouvelle tentative dans {$backoff}s...");
-        for ($s = 0; $s < $backoff && $running; $s++) {
-            sleep(1);
-        }
+        sleepWithDowntimeCap($backoff, $running, $disconnectedSince, $maxDowntimeSeconds);
         $backoff = min(300, $backoff * 2);
         continue;
     }
@@ -346,9 +379,7 @@ while ($running) {
     if ($fp === false) {
         $wait = $backoff + random_int(0, 5);
         dlog('info', "Endpoint UrbanHello indisponible, nouvelle tentative dans {$wait}s (le cron15 assure le repli)...");
-        for ($s = 0; $s < $wait && $running; $s++) {
-            sleep(1);
-        }
+        sleepWithDowntimeCap($wait, $running, $disconnectedSince, $maxDowntimeSeconds);
         $backoff = min(300, $backoff * 2);
         continue;
     }
@@ -363,9 +394,7 @@ while ($running) {
     if (!$connectOk) {
         @fclose($fp);
         $currentSocket = null;
-        for ($s = 0; $s < $backoff && $running; $s++) {
-            sleep(1);
-        }
+        sleepWithDowntimeCap($backoff, $running, $disconnectedSince, $maxDowntimeSeconds);
         $backoff = min(300, $backoff * 2);
         continue;
     }
@@ -438,6 +467,7 @@ while ($running) {
 
         if ($op === 'subscribed') {
             $subscribed = true;
+            $disconnectedSince = null;
             dlog('info', 'Abonnement LiveQuery actif (requestId=' . ($msg['requestId'] ?? '?') . ').');
             continue;
         }
@@ -458,7 +488,7 @@ while ($running) {
             $errCode = (int) ($msg['code'] ?? 0);
             $errMsg  = (string) ($msg['error'] ?? json_encode($msg));
             dlog('error', 'Erreur Parse LiveQuery (code ' . $errCode . ') : ' . $errMsg);
-            if ($errCode === 209 || stripos($errMsg, 'session') !== false) {
+            if ($errCode === 209 || $errCode === 101 || stripos($errMsg, 'session') !== false) {
                 $forceTokenRefresh = true;
                 break;
             }
@@ -474,29 +504,43 @@ while ($running) {
         break;
     }
 
+    if ($disconnectedSince === null) {
+        $disconnectedSince = time();
+    }
+
     if ($subscribed && (time() - $connectedAt) >= 60) {
         $backoff = 30;
     } else {
         $backoff = min(300, $backoff * 2);
     }
 
+    checkMaxDowntime($disconnectedSince, $maxDowntimeSeconds);
+
     $ref = postCallback([
         'action'       => 'refresh_config',
         'forceRefresh' => $forceTokenRefresh,
     ]);
-    if (is_array($ref) && ($ref['state'] ?? '') === 'ok') {
-        $token = (string) ($ref['token'] ?? $token);
-        if (is_array($ref['remis'] ?? null)) {
-            $remis = $ref['remis'];
+    if (is_array($ref)) {
+        if (($ref['state'] ?? '') === 'auth_error') {
+            dlog('error', 'Identifiants UrbanHello invalides ou manquants : arrêt définitif du démon.');
+            exit(2);
         }
-        $forceTokenRefresh = false;
+        if (($ref['state'] ?? '') === 'ok') {
+            $token = (string) ($ref['token'] ?? $token);
+            if (is_array($ref['remis'] ?? null)) {
+                $remis = $ref['remis'];
+            }
+            $forceTokenRefresh = false;
+            if (empty($remis)) {
+                dlog('warning', 'Aucun équipement REMI actif à surveiller : arrêt du démon.');
+                exit(0);
+            }
+        }
     }
 
     $wait = $backoff + random_int(0, 5);
     dlog('info', "Reconnexion LiveQuery dans {$wait}s...");
-    for ($s = 0; $s < $wait && $running; $s++) {
-        sleep(1);
-    }
+    sleepWithDowntimeCap($wait, $running, $disconnectedSince, $maxDowntimeSeconds);
 }
 
 dlog('info', 'Arrêt propre du démon JeeRemi.');
