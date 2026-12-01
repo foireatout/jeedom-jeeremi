@@ -1,57 +1,144 @@
 <?php
-//require_once dirname(__FILE__) . '/../../../core/php/core.inc.php';
+require_once dirname(__FILE__) . '/../../../core/php/core.inc.php';
 include_file('core', 'authentification', 'php');
-
 if (!isConnect('admin')) {
-        throw new Exception('{{401 - Accès non autorisé}}');
+    throw new Exception('{{401 - Accès non autorisé}}');
 }
-
 ?>
-
-<div class="row">
-  <div class="col-sm-12 text-center">
-    <legend><i class="fas fa-user-circle"></i> Compte UrbanHello</legend>
-    <div class="form-group">
-      <label class="col-sm-4 control-label">Login (email)</label>
-      <div class="col-sm-8">
-        <input class="configKey form-control" data-l1key="username" placeholder="email@domain.tld"/>
-      </div>
-    </div>
-    <div class="form-group">
-      <label class="col-sm-4 control-label">Mot de passe</label>
-      <div class="col-sm-8">
-        <input type="password" class="configKey form-control" data-l1key="password" placeholder="••••••"/>
-      </div>
-    </div>
-    <div class="form-group">
-      <label class="col-sm-4 control-label"></label>
-      <div class="col-sm-8">
-        <a class="btn btn-info" id="JeeRemiSync"><i class="fas fa-sync"></i> Synchroniser mes REMI</a>
-      </div>
-    </div>
-    <div id="JeeRemiConfigResult"></div>
-  </div>
-</div>
+<form class="form-horizontal" id="jeeremi_config_form">
+    <fieldset>
+        <div class="form-group">
+            <label class="col-sm-3 control-label">{{Identifiant UrbanHello (Email)}}</label>
+            <div class="col-sm-4">
+                <input class="configKey form-control" data-l1key="username" id="jeeremi_cfg_username" type="text" autocomplete="username" placeholder="email@exemple.fr"/>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="col-sm-3 control-label">{{Mot de passe UrbanHello}}</label>
+            <div class="col-sm-4">
+                <input class="configKey form-control" data-l1key="password" id="jeeremi_cfg_password" type="password" autocomplete="current-password"/>
+            </div>
+        </div>
+        <div class="form-group">
+            <label class="col-sm-3 control-label">{{Actions}}</label>
+            <div class="col-sm-8">
+                <a class="btn btn-info" id="bt_testConnection"><i class="fas fa-plug"></i> {{Tester la connexion}}</a>
+                <a class="btn btn-success" id="bt_saveAndSyncRemi"><i class="fas fa-check-circle"></i> {{Sauvegarder, synchroniser et lancer}}</a>
+                <a class="btn btn-default" id="bt_dumpApiRemi" title="{{Diagnostic API dans le log JeeRemi}}"><i class="fas fa-bug"></i> {{Dump API}}</a>
+            </div>
+        </div>
+    </fieldset>
+</form>
 
 <script>
-jQuery(function($) {
-  function showResult(html) {
-    $('#JeeRemiConfigResult').html(html);
-  }
+(function() {
+    var isBusy = false;
 
-  $('#JeeRemiSync').on('click', function() {
-    $.ajax({
-      type: 'POST',
-      url: 'plugins/JeeRemi/core/ajax/JeeRemi.ajax.php',
-      data: { action: 'syncRemi', PHPSESSID: '<?php echo session_id(); ?>' },
-      dataType: 'json',
-      success: function(res) {
-        showResult('<div class="alert alert-info">Synchronisation terminée. Vérifiez les équipements.</div>');
-      },
-      error: function(xhr) {
-        showResult('<div class="alert alert-danger">Erreur synchro: ' + xhr.responseText + '</div>');
-      }
+    function getCredentials() {
+        return {
+            username: ($('#jeeremi_cfg_username').val() || '').trim(),
+            password: ($('#jeeremi_cfg_password').val() || '')
+        };
+    }
+
+    function setBusy(state) {
+        isBusy = state;
+        $('#bt_testConnection, #bt_saveAndSyncRemi').toggleClass('disabled', state);
+    }
+
+    function refreshDaemonPanel() {
+        if (typeof jeeP !== 'undefined' && typeof jeeP.printPluginDeamon === 'function') {
+            jeeP.printPluginDeamon();
+        } else if (typeof printPluginDeamon === 'function') {
+            printPluginDeamon();
+        }
+    }
+
+    $('#bt_testConnection').off('click.jeeremi').on('click.jeeremi', function() {
+        if (isBusy) return;
+        var creds = getCredentials();
+        if (creds.username === '' || creds.password === '') {
+            $('#div_alert').showAlert({message: '{{Veuillez renseigner l\'identifiant et le mot de passe UrbanHello.}}', level: 'warning'});
+            return;
+        }
+        setBusy(true);
+        $.ajax({
+            type: 'POST',
+            url: 'plugins/JeeRemi/core/ajax/JeeRemi.ajax.php',
+            data: {
+                action: 'testConnection',
+                username: creds.username,
+                password: creds.password
+            },
+            dataType: 'json',
+            complete: function() {
+                setBusy(false);
+            },
+            error: function(request, status, error) {
+                handleAjaxError(request, status, error);
+            },
+            success: function(data) {
+                if (data.state !== 'ok') {
+                    $('#div_alert').showAlert({message: data.result, level: 'danger'});
+                    return;
+                }
+                $('#div_alert').showAlert({message: data.result.message, level: 'success'});
+            }
+        });
     });
-  });
-});
+
+    $('#bt_saveAndSyncRemi').off('click.jeeremi').on('click.jeeremi', function() {
+        if (isBusy) return;
+        var creds = getCredentials();
+        if (creds.username === '' || creds.password === '') {
+            $('#div_alert').showAlert({message: '{{Veuillez renseigner l\'identifiant et le mot de passe UrbanHello.}}', level: 'warning'});
+            return;
+        }
+        setBusy(true);
+        $.ajax({
+            type: 'POST',
+            url: 'plugins/JeeRemi/core/ajax/JeeRemi.ajax.php',
+            data: {
+                action: 'saveAndSync',
+                username: creds.username,
+                password: creds.password
+            },
+            dataType: 'json',
+            complete: function() {
+                setBusy(false);
+            },
+            error: function(request, status, error) {
+                handleAjaxError(request, status, error);
+            },
+            success: function(data) {
+                if (data.state !== 'ok') {
+                    $('#div_alert').showAlert({message: data.result, level: 'danger'});
+                    return;
+                }
+                window.modifyWithoutSave = false;
+                $('#div_alert').showAlert({message: data.result.message, level: 'success'});
+                refreshDaemonPanel();
+            }
+        });
+    });
+
+    $('#bt_dumpApiRemi').off('click.jeeremi').on('click.jeeremi', function() {
+        $.ajax({
+            type: 'POST',
+            url: 'plugins/JeeRemi/core/ajax/JeeRemi.ajax.php',
+            data: { action: 'dumpApi' },
+            dataType: 'json',
+            error: function(request, status, error) {
+                handleAjaxError(request, status, error);
+            },
+            success: function(data) {
+                if (data.state !== 'ok') {
+                    $('#div_alert').showAlert({message: data.result, level: 'danger'});
+                    return;
+                }
+                $('#div_alert').showAlert({message: data.result.message, level: 'info'});
+            }
+        });
+    });
+})();
 </script>

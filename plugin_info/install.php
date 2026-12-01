@@ -1,46 +1,51 @@
 <?php
 require_once dirname(__FILE__) . '/../../../core/php/core.inc.php';
 
+function JeeRemi_cleanup_legacy_python() {
+    $venvDir = dirname(__FILE__) . '/../resources/python_venv';
+    if (is_dir($venvDir)) {
+        log::add('JeeRemi', 'info', 'Migration v1.3.0 : suppression de l\'ancien environnement Python (' . $venvDir . ')');
+        @exec('rm -rf ' . escapeshellarg($venvDir) . ' >/dev/null 2>&1');
+        if (is_dir($venvDir)) {
+            @exec('sudo rm -rf ' . escapeshellarg($venvDir) . ' >/dev/null 2>&1');
+        }
+    }
+}
+
 function JeeRemi_install() {
-    JeeRemi_reinstall_dependencies();
+    $u = trim((string) config::byKey('username', 'JeeRemi', ''));
+    $p = (string) config::byKey('password', 'JeeRemi', '');
+    if ($u === '' || $p === '') {
+        config::save('deamonAutoMode', 0, 'JeeRemi');
+    }
 }
 
 function JeeRemi_update() {
-    JeeRemi_reinstall_dependencies();
+    JeeRemi_cleanup_legacy_python();
+
+    $u = trim((string) config::byKey('username', 'JeeRemi', ''));
+    $p = (string) config::byKey('password', 'JeeRemi', '');
+    if ($u === '' || $p === '') {
+        config::save('deamonAutoMode', 0, 'JeeRemi');
+    } else {
+        // Migration transparente depuis la v1.2.4 : initialise lastAuthHash pour conserver le sessionToken existant
+        if (config::byKey('lastAuthHash', 'JeeRemi', '') === '' && config::byKey('sessionToken', 'JeeRemi', '') !== '') {
+            config::save('lastAuthHash', hash('sha256', $u . ':' . $p), 'JeeRemi');
+        }
+    }
+
+    require_once dirname(__FILE__) . '/../core/class/JeeRemi.class.php';
+    foreach (eqLogic::byType('JeeRemi') as $eq) {
+        if (method_exists($eq, 'createCommands')) {
+            $eq->createCommands();
+        }
+        $eq->emptyCacheWidget();
+    }
 }
 
 function JeeRemi_remove() {
-    JeeRemi_remove_venv();
-}
-
-function JeeRemi_dependancy_info() {
-    $venv_python = dirname(__FILE__) . '/../resources/python_venv/bin/python3';
-    if (file_exists($venv_python) && is_executable($venv_python)) {
-        return [
-            'log' => 'JeeRemi_packages',
-            'progress_file' => '/tmp/jeedom/JeeRemi/dependancy',
-            'state' => true,
-        ];
-    } else {
-        return [
-            'log' => 'JeeRemi_packages',
-            'progress_file' => '/tmp/jeedom/JeeRemi/dependancy',
-            'state' => false,
-        ];
+    if (class_exists('JeeRemi')) {
+        JeeRemi::deamon_stop();
     }
-}
-
-function JeeRemi_reinstall_dependencies() {
-    log::add('JeeRemi', 'info', 'Réinstallation des dépendances...');
-    JeeRemi_remove_venv();
-    plugin::byId('JeeRemi')->dependancy_install();
-}
-
-function JeeRemi_remove_venv() {
-    $venv_dir = dirname(__FILE__) . '/../resources/python_venv';
-    if (file_exists($venv_dir)) {
-        log::add('JeeRemi', 'info', 'Suppression du dossier python_venv');
-        $cmd = 'sudo rm -rf ' . escapeshellarg($venv_dir);
-        system($cmd . ' >> ' . log::getPathToLog('JeeRemi_packages') . ' 2>&1');
-    }
+    JeeRemi_cleanup_legacy_python();
 }

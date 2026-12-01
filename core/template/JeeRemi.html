@@ -1,0 +1,614 @@
+<div class="eqLogic eqLogic-widget allowResize allowReorderCmd #custom_layout# #eqLogic_class# #class# jeeremi-widget"
+     data-eqType="#eqType#"
+     data-eqLogic_id="#id#"
+     data-eqLogic_uid="#uid#"
+     data-version="#version#"
+     data-eqLogic_name="#name_display#"
+     style="width:#width#;height:#height#;#style#">
+
+  <style>
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] {
+      min-width: 250px;
+      padding: 6px 10px 8px 10px;
+      box-sizing: border-box;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      border-bottom: 1px solid rgba(128,128,128,0.2);
+      padding-bottom: 4px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-title {
+      font-weight: 700;
+      font-size: 13px;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-status-bar {
+      display: flex;
+      align-items: center;
+      gap: 6px;
+      flex-shrink: 0;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 50%;
+      display: inline-block;
+      background: #999;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-dot.is-ok {
+      background: #4caf50;
+      box-shadow: 0 0 4px rgba(76,175,80,0.7);
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-dot.is-ko {
+      background: #e53935;
+      box-shadow: 0 0 4px rgba(229,57,53,0.7);
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-temp-badge {
+      font-size: 12px;
+      font-weight: 600;
+      padding: 1px 6px;
+      border-radius: 10px;
+      background: rgba(128,128,128,0.16);
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-refresh-btn {
+      cursor: pointer;
+      opacity: 0.75;
+      padding: 2px 4px;
+      transition: transform 0.2s ease, opacity 0.2s ease;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-refresh-btn:hover {
+      opacity: 1;
+      transform: rotate(90deg);
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-sd-warn {
+      font-size: 11px;
+      text-align: center;
+      padding: 3px 6px;
+      border-radius: 4px;
+      background: rgba(229,57,53,0.15);
+      color: #e53935;
+      font-weight: 600;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-main-visual {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-dome-wrap {
+      cursor: pointer;
+      transition: transform 0.15s ease;
+      line-height: 0;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-dome-wrap:hover {
+      transform: scale(1.03);
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-dome-svg {
+      width: 118px;
+      height: auto;
+      display: block;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-schedule {
+      font-size: 11px;
+      opacity: 0.85;
+      text-align: center;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-sliders {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+      margin-top: 2px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-slider-row {
+      display: grid;
+      grid-template-columns: 20px 1fr 38px;
+      align-items: center;
+      gap: 6px;
+      font-size: 11px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-slider-row i {
+      text-align: center;
+      opacity: 0.8;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-slider-row input[type="range"] {
+      width: 100%;
+      margin: 0;
+      cursor: pointer;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-slider-val {
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-tabs {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 4px;
+      margin-top: 2px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-tab-btn {
+      border: 1px solid rgba(128,128,128,0.28);
+      background: rgba(128,128,128,0.1);
+      color: inherit;
+      border-radius: 4px;
+      padding: 4px 2px;
+      font-size: 11px;
+      cursor: pointer;
+      text-align: center;
+      transition: background 0.15s ease;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-tab-btn:hover,
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-tab-btn.active {
+      background: rgba(62,177,200,0.28);
+      border-color: rgba(62,177,200,0.7);
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-drawer {
+      display: none;
+      padding: 6px;
+      border-radius: 5px;
+      background: rgba(128,128,128,0.1);
+      font-size: 11px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-drawer.open {
+      display: block;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-faces-grid {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 6px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-face-btn {
+      width: 38px;
+      cursor: pointer;
+      padding: 2px;
+      border-radius: 6px;
+      border: 2px solid transparent;
+      transition: transform 0.12s ease, border-color 0.12s ease;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-face-btn:hover {
+      transform: scale(1.08);
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-face-btn.is-active {
+      border-color: #ffffff;
+      box-shadow: 0 0 5px rgba(62,177,200,0.85);
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-face-btn svg {
+      width: 100%;
+      height: auto;
+      display: block;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-music-controls {
+      display: flex;
+      flex-direction: column;
+      gap: 5px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-music-row {
+      display: flex;
+      gap: 4px;
+      align-items: center;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-music-row select {
+      flex: 1;
+      min-width: 0;
+      height: 24px;
+      padding: 1px 4px;
+      font-size: 11px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-alarm-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 6px;
+      padding: 3px 0;
+      border-bottom: 1px solid rgba(128,128,128,0.15);
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-alarm-item:last-child {
+      border-bottom: none;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-diag-grid {
+      display: grid;
+      grid-template-columns: auto 1fr;
+      gap: 2px 8px;
+      margin-top: 6px;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-diag-k {
+      opacity: 0.72;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-diag-v {
+      text-align: right;
+      font-weight: 600;
+      font-variant-numeric: tabular-nums;
+    }
+    .jeeremi-widget[data-eqLogic_uid="#uid#"] .jeeremi-footer {
+      font-size: 10px;
+      opacity: 0.65;
+      text-align: center;
+      margin-top: auto;
+      padding-top: 2px;
+    }
+  </style>
+
+  <!-- Balises techniques nécessaires au routage temps réel Jeedom -->
+  <span class="cmd" data-cmd_id="#face_id#" style="display:none;">#face_val#</span>
+  <span class="cmd" data-cmd_id="#bg_rgb_id#" style="display:none;">#bg_rgb#</span>
+  <span class="cmd" data-cmd_id="#online_id#" style="display:none;"></span>
+  <span class="cmd" data-cmd_id="#alive_id#" style="display:none;"></span>
+  <span class="cmd" data-cmd_id="#veilleuse_id#" style="display:none;">#veilleuse_val#</span>
+  <span class="cmd" data-cmd_id="#light_min_id#" style="display:none;">#light_min_val#</span>
+  <span class="cmd" data-cmd_id="#vol_id#" style="display:none;">#vol_val#</span>
+  <span class="cmd" data-cmd_id="#noise_id#" style="display:none;">#noise_val#</span>
+  <span class="cmd" data-cmd_id="#sd_status_id#" style="display:none;"></span>
+  <span class="cmd" data-cmd_id="#next_open_id#" style="display:none;">#next_open#</span>
+  <span class="cmd" data-cmd_id="#next_close_id#" style="display:none;">#next_close#</span>
+
+  <!-- En-tête -->
+  <div class="jeeremi-header widget-name">
+    <div class="jeeremi-title">
+      <a href="#eqLink#">#name_display# <span class="object_name">#object_name#</span></a>
+    </div>
+    <div class="jeeremi-status-bar">
+      <span class="jeeremi-dot jeeremi-online-dot #online_class#" title="En ligne"></span>
+      <span class="jeeremi-dot jeeremi-alive-dot #alive_class#" title="Actif (Alive)"></span>
+      <span class="jeeremi-temp-badge cmd" data-cmd_id="#temp_id#"><span class="jeeremi-temp-val">#temp_val#</span>°C</span>
+      <i class="fas fa-sync-alt jeeremi-refresh-btn" title="Rafraîchir"></i>
+    </div>
+  </div>
+
+  <!-- Alerte carte SD -->
+  <div class="jeeremi-sd-warn" style="display:#sd_warn_display#;">
+    <i class="fas fa-exclamation-triangle"></i> Carte SD : <span class="jeeremi-sd-label">#sd_label#</span>
+  </div>
+
+  <!-- Visuel principal REMI -->
+  <div class="jeeremi-main-visual">
+    <div class="jeeremi-dome-wrap" title="Cliquer pour changer de visage">
+      <svg class="jeeremi-dome-svg" viewBox="0 0 180 220" xmlns="http://www.w3.org/2000/svg">
+        <path class="jeeremi-main-dome"
+              d="M 22,92 A 68,68 0 0,1 158,92 L 168,194 Q 169,212 151,212 L 29,212 Q 11,212 12,194 Z"
+              fill="rgb(#bg_rgb#)"/>
+
+        <g class="jeeremi-face" data-face="awakeFace" style="display:none;">
+          <circle cx="64" cy="82" r="5.5" fill="#ffffff"/>
+          <circle cx="116" cy="82" r="5.5" fill="#ffffff"/>
+          <path d="M 68,118 Q 90,140 112,118" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+        </g>
+
+        <g class="jeeremi-face" data-face="sleepyFace" style="display:none;">
+          <path d="M 52,84 Q 64,95 76,84" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+          <path d="M 104,84 Q 116,95 128,84" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+          <path d="M 76,120 Q 90,130 104,120" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+        </g>
+
+        <g class="jeeremi-face" data-face="semiAwakeFace" style="display:none;">
+          <circle cx="64" cy="82" r="5.5" fill="#ffffff"/>
+          <path d="M 104,84 Q 116,95 128,84" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+          <path d="M 72,119 Q 90,134 108,119" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+        </g>
+
+        <g class="jeeremi-face" data-face="blankFace" style="display:none;"></g>
+
+        <g class="jeeremi-face" data-face="smilyFace" style="display:none;">
+          <path d="M 54,86 Q 64,74 74,86" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+          <path d="M 106,86 Q 116,74 126,86" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+          <path d="M 65,116 Q 90,144 115,116" fill="none" stroke="#ffffff" stroke-width="6" stroke-linecap="round"/>
+        </g>
+
+        <!-- Horloge non centrée : les ":" restent fixes au centre, pas de 0 à gauche si heure < 10 -->
+        <text class="jeeremi-clock-h" x="83" y="182" text-anchor="end" fill="#ffffff" font-family="monospace" font-weight="700" font-size="34">#clock_hour#</text>
+        <text x="90" y="182" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="700" font-size="34">:</text>
+        <text class="jeeremi-clock-m" x="97" y="182" text-anchor="start" fill="#ffffff" font-family="monospace" font-weight="700" font-size="34">#clock_min#</text>
+      </svg>
+    </div>
+
+    <div class="jeeremi-schedule" style="display:#schedule_display#;">
+      <i class="fas fa-sun" title="Prochaine ouverture"></i> <span class="jeeremi-next-open">#next_open#</span>
+      &nbsp;·&nbsp;
+      <i class="fas fa-moon" title="Prochaine fermeture"></i> <span class="jeeremi-next-close">#next_close#</span>
+    </div>
+  </div>
+
+  <!-- Curseurs principaux -->
+  <div class="jeeremi-sliders">
+    <div class="jeeremi-slider-row" title="Luminosité veilleuse">
+      <i class="fas fa-lightbulb"></i>
+      <input type="range" class="jeeremi-slider-veilleuse" min="0" max="100" value="#veilleuse_val#"/>
+      <span class="jeeremi-slider-val"><span class="jeeremi-val-veilleuse">#veilleuse_val#</span>%</span>
+    </div>
+    <div class="jeeremi-slider-row" title="Luminosité écran nuit">
+      <i class="fas fa-adjust"></i>
+      <input type="range" class="jeeremi-slider-lightmin" min="0" max="100" value="#light_min_val#"/>
+      <span class="jeeremi-slider-val"><span class="jeeremi-val-lightmin">#light_min_val#</span>%</span>
+    </div>
+    <div class="jeeremi-slider-row" title="Volume">
+      <i class="fas fa-volume-up"></i>
+      <input type="range" class="jeeremi-slider-volume" min="0" max="100" value="#vol_val#"/>
+      <span class="jeeremi-slider-val"><span class="jeeremi-val-volume">#vol_val#</span>%</span>
+    </div>
+  </div>
+
+  <!-- Onglets tiroirs -->
+  <div class="jeeremi-tabs">
+    <button type="button" class="jeeremi-tab-btn" data-drawer="faces" title="Visages"><i class="far fa-smile"></i></button>
+    <button type="button" class="jeeremi-tab-btn" data-drawer="music" title="Musique"><i class="fas fa-music"></i></button>
+    <button type="button" class="jeeremi-tab-btn" data-drawer="alarms" title="Réveils"><i class="far fa-bell"></i></button>
+    <button type="button" class="jeeremi-tab-btn" data-drawer="diag" title="Infos &amp; Bruit"><i class="fas fa-info-circle"></i></button>
+  </div>
+
+  <!-- Tiroir Visages -->
+  <div class="jeeremi-drawer" data-drawer="faces">
+    <div class="jeeremi-faces-grid">#faces_mini_html#</div>
+  </div>
+
+  <!-- Tiroir Musique -->
+  <div class="jeeremi-drawer" data-drawer="music">
+    <div class="jeeremi-music-controls">
+      <div class="jeeremi-music-row">
+        <select class="form-control input-sm jeeremi-music-select">#music_options_html#</select>
+        <button type="button" class="btn btn-xs btn-success jeeremi-music-play" title="Lire"><i class="fas fa-play"></i></button>
+        <button type="button" class="btn btn-xs btn-danger jeeremi-music-stop" title="Arrêter"><i class="fas fa-stop"></i></button>
+      </div>
+      <div class="jeeremi-music-row">
+        <span style="opacity:0.75;">Mode :</span>
+        <select class="form-control input-sm jeeremi-music-mode">#music_mode_options#</select>
+      </div>
+    </div>
+  </div>
+
+  <!-- Tiroir Réveils -->
+  <div class="jeeremi-drawer" data-drawer="alarms">
+    #alarms_drawer_html#
+  </div>
+
+  <!-- Tiroir Diagnostic & Bruit -->
+  <div class="jeeremi-drawer" data-drawer="diag">
+    <div class="jeeremi-slider-row" title="Seuil d'alerte bruit (0 à 250)">
+      <i class="fas fa-microphone"></i>
+      <input type="range" class="jeeremi-slider-noise" min="0" max="250" value="#noise_val#"/>
+      <span class="jeeremi-slider-val jeeremi-val-noise">#noise_val#</span>
+    </div>
+    <div class="jeeremi-diag-grid">
+      <span class="jeeremi-diag-k">IP</span><span class="jeeremi-diag-v">#ip_val#</span>
+      <span class="jeeremi-diag-k">WiFi (RSSI)</span><span class="jeeremi-diag-v">#rssi_val# dBm</span>
+      <span class="jeeremi-diag-k">Reconnexions / jour</span><span class="jeeremi-diag-v">#wifi_reco_val# (#wifi_deco_val# s)</span>
+      <span class="jeeremi-diag-k">Carte SD</span><span class="jeeremi-diag-v jeeremi-sd-label">#sd_label#</span>
+      <span class="jeeremi-diag-k">Firmware</span><span class="jeeremi-diag-v">#fw_val#</span>
+      <span class="jeeremi-diag-k">Bluetooth</span><span class="jeeremi-diag-v">#bt_val#</span>
+    </div>
+  </div>
+
+  <!-- Pied de tuile -->
+  <div class="jeeremi-footer">
+    MAJ : <span class="cmd jeeremi-last-update" data-cmd_id="#last_update_id#">#last_update_val#</span>
+  </div>
+
+  <script>
+    (function() {
+      var $root = $('.jeeremi-widget[data-eqLogic_uid="#uid#"]');
+      if (!$root.length) return;
+
+      function bindCmdUpdate(cmdId, callback) {
+        if (!cmdId || String(cmdId).indexOf('#') !== -1) return;
+        if (typeof jeedom !== 'undefined' && jeedom.cmd) {
+          if (typeof jeedom.cmd.addUpdateFunction === 'function') {
+            jeedom.cmd.addUpdateFunction(cmdId, callback);
+          } else {
+            jeedom.cmd.update[cmdId] = callback;
+          }
+        }
+      }
+
+      function execCmd(cmdId, value) {
+        if (!cmdId || String(cmdId).indexOf('#') !== -1) return;
+        var opts = { id: cmdId };
+        if (typeof value !== 'undefined') {
+          opts.value = value;
+        }
+        jeedom.cmd.execute(opts);
+      }
+
+      function applyFace(faceKey) {
+        var known = ['awakeFace', 'sleepyFace', 'semiAwakeFace', 'blankFace', 'smilyFace'];
+        var target = (known.indexOf(faceKey) !== -1) ? faceKey : 'smilyFace';
+        $root.find('.jeeremi-face').hide();
+        $root.find('.jeeremi-face[data-face="' + target + '"]').show();
+        $root.find('.jeeremi-face-btn').removeClass('is-active');
+        $root.find('.jeeremi-face-btn[data-face-key="' + faceKey + '"]').addClass('is-active');
+      }
+
+      function applyRgb(rgb) {
+        var clean = String(rgb || '').replace(/[^0-9,]/g, '');
+        if (clean.split(',').length !== 3) return;
+        $root.find('.jeeremi-main-dome, .jeeremi-mini-dome').attr('fill', 'rgb(' + clean + ')');
+      }
+
+      function updateClock() {
+        var now = new Date();
+        // Pas de 0 à gauche si < 10h, pas de centrage (les ":" restent fixes au centre)
+        var h = String(now.getHours());
+        var m = String(now.getMinutes()).padStart(2, '0');
+        $root.find('.jeeremi-clock-h').text(h);
+        $root.find('.jeeremi-clock-m').text(m);
+      }
+
+      function refreshScheduleVisibility() {
+        var o = ($root.find('.jeeremi-next-open').text() || '').trim();
+        var c = ($root.find('.jeeremi-next-close').text() || '').trim();
+        var show = (o !== '' && o !== '--:--') || (c !== '' && c !== '--:--');
+        $root.find('.jeeremi-schedule').toggle(show);
+      }
+
+      // Initialisation visuelle
+      applyFace('#face_val#');
+      applyRgb('#bg_rgb#');
+      updateClock();
+
+      // Horloge locale auto-nettoyée si la tuile quitte le DOM
+      var clockTimer = setInterval(function() {
+        if (!document.body.contains($root[0])) {
+          clearInterval(clockTimer);
+          return;
+        }
+        updateClock();
+      }, 15000);
+
+      // Tiroirs
+      function toggleDrawer(name) {
+        var $drawer = $root.find('.jeeremi-drawer[data-drawer="' + name + '"]');
+        var isOpen = $drawer.hasClass('open');
+        $root.find('.jeeremi-drawer').removeClass('open');
+        $root.find('.jeeremi-tab-btn').removeClass('active');
+        if (!isOpen) {
+          $drawer.addClass('open');
+          $root.find('.jeeremi-tab-btn[data-drawer="' + name + '"]').addClass('active');
+        }
+      }
+
+      $root.on('click', '.jeeremi-tab-btn', function() {
+        toggleDrawer($(this).data('drawer'));
+      });
+      $root.on('click', '.jeeremi-dome-wrap', function() {
+        toggleDrawer('faces');
+      });
+
+      // Rafraîchir
+      $root.on('click', '.jeeremi-refresh-btn', function() {
+        execCmd('#refresh_id#');
+      });
+
+      // Sélection de visage
+      $root.on('click', '.jeeremi-face-btn', function() {
+        var faceKey = $(this).data('face-key');
+        if (!faceKey) return;
+        applyFace(faceKey);
+        execCmd('#set_face_id#', { select: faceKey });
+      });
+
+      // Sliders : retour visuel instantané sur input, appel API unique au relâchement (change)
+      $root.on('input', '.jeeremi-slider-veilleuse', function() {
+        $root.find('.jeeremi-val-veilleuse').text($(this).val());
+      }).on('change', '.jeeremi-slider-veilleuse', function() {
+        execCmd('#set_veilleuse_id#', { slider: $(this).val() });
+      });
+
+      $root.on('input', '.jeeremi-slider-lightmin', function() {
+        $root.find('.jeeremi-val-lightmin').text($(this).val());
+      }).on('change', '.jeeremi-slider-lightmin', function() {
+        execCmd('#set_light_min_id#', { slider: $(this).val() });
+      });
+
+      $root.on('input', '.jeeremi-slider-volume', function() {
+        $root.find('.jeeremi-val-volume').text($(this).val());
+      }).on('change', '.jeeremi-slider-volume', function() {
+        execCmd('#set_vol_id#', { slider: $(this).val() });
+      });
+
+      $root.on('input', '.jeeremi-slider-noise', function() {
+        $root.find('.jeeremi-val-noise').text($(this).val());
+      }).on('change', '.jeeremi-slider-noise', function() {
+        execCmd('#set_noise_id#', { slider: $(this).val() });
+      });
+
+      // Musique
+      $root.on('click', '.jeeremi-music-play', function() {
+        var track = $root.find('.jeeremi-music-select').val();
+        if (!track) return;
+        execCmd('#play_selectmusic_id#', { select: track });
+      });
+      $root.on('click', '.jeeremi-music-stop', function() {
+        execCmd('#stop_music_id#');
+      });
+      $root.on('change', '.jeeremi-music-mode', function() {
+        execCmd('#set_music_mode_id#', { select: $(this).val() });
+      });
+
+      // Réveils ON/OFF
+      $root.on('click', '.jeeremi-alarm-toggle', function() {
+        var $btn = $(this);
+        var alarmId = $btn.data('alarm-id');
+        if (!alarmId) return;
+        var isOn = String($btn.attr('data-state')) === '1';
+        if (isOn) {
+          $btn.attr('data-state', '0').removeClass('btn-success').addClass('btn-default').text('OFF');
+          execCmd('#event_disable_id#', { select: alarmId });
+        } else {
+          $btn.attr('data-state', '1').removeClass('btn-default').addClass('btn-success').text('ON');
+          execCmd('#event_enable_id#', { select: alarmId });
+        }
+      });
+
+      // Abonnements temps réel Jeedom
+      bindCmdUpdate('#face_id#', function(_options) {
+        applyFace(_options.display_value);
+      });
+
+      bindCmdUpdate('#bg_rgb_id#', function(_options) {
+        applyRgb(_options.display_value);
+      });
+
+      bindCmdUpdate('#temp_id#', function(_options) {
+        $root.find('.jeeremi-temp-val').text(_options.display_value);
+      });
+
+      bindCmdUpdate('#online_id#', function(_options) {
+        var ok = (String(_options.display_value) === '1' || _options.display_value === true);
+        $root.find('.jeeremi-online-dot').toggleClass('is-ok', ok).toggleClass('is-ko', !ok);
+      });
+
+      bindCmdUpdate('#alive_id#', function(_options) {
+        var ok = (String(_options.display_value) === '1' || _options.display_value === true);
+        $root.find('.jeeremi-alive-dot').toggleClass('is-ok', ok).toggleClass('is-ko', !ok);
+      });
+
+      bindCmdUpdate('#veilleuse_id#', function(_options) {
+        $root.find('.jeeremi-slider-veilleuse').val(_options.display_value);
+        $root.find('.jeeremi-val-veilleuse').text(_options.display_value);
+      });
+
+      bindCmdUpdate('#light_min_id#', function(_options) {
+        $root.find('.jeeremi-slider-lightmin').val(_options.display_value);
+        $root.find('.jeeremi-val-lightmin').text(_options.display_value);
+      });
+
+      bindCmdUpdate('#vol_id#', function(_options) {
+        $root.find('.jeeremi-slider-volume').val(_options.display_value);
+        $root.find('.jeeremi-val-volume').text(_options.display_value);
+      });
+
+      bindCmdUpdate('#noise_id#', function(_options) {
+        $root.find('.jeeremi-slider-noise').val(_options.display_value);
+        $root.find('.jeeremi-val-noise').text(_options.display_value);
+      });
+
+      bindCmdUpdate('#sd_status_id#', function(_options) {
+        var code = parseInt(_options.display_value, 10) || 0;
+        $root.find('.jeeremi-sd-label').text(code === 0 ? 'OK' : ('Erreur #' + code));
+        $root.find('.jeeremi-sd-warn').toggle(code > 0);
+      });
+
+      bindCmdUpdate('#next_open_id#', function(_options) {
+        $root.find('.jeeremi-next-open').text(_options.display_value || '--:--');
+        refreshScheduleVisibility();
+      });
+
+      bindCmdUpdate('#next_close_id#', function(_options) {
+        $root.find('.jeeremi-next-close').text(_options.display_value || '--:--');
+        refreshScheduleVisibility();
+      });
+
+      bindCmdUpdate('#last_update_id#', function(_options) {
+        $root.find('.jeeremi-last-update').text(_options.display_value);
+      });
+    })();
+  </script>
+</div>

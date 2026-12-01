@@ -1,96 +1,88 @@
 <?php
 try {
     require_once dirname(__FILE__) . '/../../../../core/php/core.inc.php';
+    include_file('core', 'authentification', 'php');
 
-    // Re-open session when PHPSESSID provided (fix Jeedom 4.3/4.4 edge cases)
-    if (isset($_REQUEST['PHPSESSID'])) {
-        session_write_close();
-        session_id($_REQUEST['PHPSESSID']);
-        session_start();
-    }
-
-    if (!isConnect()) {
-        throw new Exception('401 - Accès non autorisé');
+    if (!isConnect('admin')) {
+        throw new Exception(__('401 - Accès non autorisé', __FILE__));
     }
 
     require_once dirname(__FILE__) . '/../class/JeeRemi.class.php';
-    require_once dirname(__FILE__) . '/../api/urbanhello_api_wrapper.php';
+    ajax::init();
 
     $action = init('action');
 
-    switch ($action) {
-case 'testLogin':
-        $username = init('username');
-        $password = init('password');
-        $res = JeeRemiApi::login($username, $password);
-        if ($res === false) {
-            ajax::error('Erreur appel API (voir logs).');
-        }
-        if (!is_array($res) || !isset($res['sessionToken'])) {
-            $msg = is_string($res) ? $res : json_encode($res);
-            ajax::error('Login API échoué : ' . $msg);
-        }
-        config::save('sessionToken', $res['sessionToken'], 'JeeRemi');
-        ajax::success(array('status' => 'ok', 'user' => $res));
-        break;
-
-        case 'listRemi':
-            $sessionToken = config::byKey('sessionToken', 'JeeRemi', '');
-            if ($sessionToken == '') {
-                ajax::error('Token de session non disponible');
-            }
-            $userId = config::byKey('userId', 'JeeRemi', '');
-            if ($userId == '') {
-                ajax::error('ID utilisateur non disponible');
-            }
-            $userInfo = JeeRemiApi::userInfo($sessionToken, $userId);
-            if (!is_array($userInfo)) {
-                ajax::error('Impossible de récupérer userInfo');
-            }
-            ajax::success(array('remis' => isset($userInfo['remis']) ? $userInfo['remis'] : array(), 'user' => $userInfo));
-            break;
-
-
-        case 'syncRemi':
-            log::add('JeeRemi', 'debug', 'Début de la synchronisation des REMI');
-            JeeRemi::syncRemi();
-            ajax::success('OK');
-            break;
-
-
-        case 'remiInfo':
-            $remiId = init('remiId');
-            $username = config::byKey('username','JeeRemi','');
-            $password = config::byKey('password','JeeRemi','');
-            if ($username=='' || $password=='') { ajax::error('Plugin non configuré'); }
-            $login = JeeRemiApi::login($username,$password);
-            if (!is_array($login) || !isset($login['sessionToken'])) { ajax::error('Login API échoué'); }
-            $token = $login['sessionToken'];
-            $info = JeeRemiApi::remiInfo($token, $remiId);
-            ajax::success($info);
-            break;
-        
-        
-        case 'dependancy_install':
-            log::add('JeeRemi', 'info', 'Installation des dépendances lancée');
-
-            // on demande à Jeedom de lancer les dépendances
-            jeedom::setProgressBar(0);
-
-            // lance réellement l’installation
-            $cmd = 'sudo /bin/bash ' . dirname(__FILE__) . '/../../resources/install_apt.sh';
-            $return = system($cmd . ' >> ' . log::getPathToLog('JeeRemi_dep') . ' 2>&1');
-
-            plugin::byId('JeeRemi')->setState('dependencies', 'ok');
-            plugin::byId('JeeRemi')->save();
-
-            ajax::success();
-            break;
-
-        default:
-            ajax::error("Action inconnue : $action");
+    if ($action === 'testConnection') {
+        $res = JeeRemi::testConnection(init('username', null), init('password', null));
+        ajax::success([
+            'message'   => sprintf(__('Connexion UrbanHello réussie (%d REMI associé(s)).', __FILE__), $res['remiCount']),
+            'remiCount' => $res['remiCount'],
+        ]);
     }
 
+    if ($action === 'saveAndSync') {
+        $u = trim((string) init('username', config::byKey('username', 'JeeRemi', '')));
+        $p = (string) init('password', config::byKey('password', 'JeeRemi', ''));
+
+        $testRes = JeeRemi::testConnection($u, $p);
+
+        config::save('username', $u, 'JeeRemi');
+        config::save('password', $p, 'JeeRemi');
+        config::save('sessionToken', $testRes['sessionToken'], 'JeeRemi');
+        config::save('userId', $testRes['userId'], 'JeeRemi');
+        config::save('lastAuthHash', hash('sha256', $u . ':' . $p), 'JeeRemi');
+
+        $count = JeeRemi::syncRemi(false);
+
+        config::save('deamonAutoMode', 1, 'JeeRemi');
+        $daemonStarted = JeeRemi::deamon_start();
+
+        ajax::success([
+            'message'       => sprintf(
+                __('Configuration sauvegardée, %d REMI synchronisé(s) et démon %s.', __FILE__),
+                $count,
+                $daemonStarted ? __('démarré', __FILE__) : __('en attente de reconnexion', __FILE__)
+            ),
+            'remiCount'     => $count,
+            'daemonStarted' => $daemonStarted,
+        ]);
+    }
+
+    if ($action === 'syncRemi') {
+        $count = JeeRemi::syncRemi(true);
+        ajax::success([
+            'message'   => sprintf(__('Synchronisation réussie (%d REMI).', __FILE__), $count),
+            'remiCount' => $count,
+        ]);
+    }
+
+    if ($action === 'refreshRemi') {
+        $eqId = init('id', init('eqLogic_id', ''));
+        $eq = JeeRemi::byId($eqId);
+        if (!is_object($eq)) {
+            throw new Exception(__('Équipement REMI introuvable : ', __FILE__) . $eqId);
+        }
+        $ok = $eq->updateInfos(true);
+        if (!$ok) {
+            throw new Exception(__('Échec du rafraîchissement du REMI : ', __FILE__) . JeeRemiApi::getLastError());
+        }
+        ajax::success([
+            'message' => __('REMI rafraîchi avec succès.', __FILE__),
+            'visual'  => $eq->getVisualState(),
+        ]);
+    }
+
+    if ($action === 'dumpApi' || $action === 'dumpRemi') {
+        $eqId = init('id', init('eqLogic_id', ''));
+        $eq = ($eqId !== '') ? JeeRemi::byId($eqId) : (JeeRemi::byType('JeeRemi')[0] ?? null);
+        if (!is_object($eq)) {
+            throw new Exception(__('Aucun équipement REMI trouvé.', __FILE__));
+        }
+        $eq->dumpApiToLog();
+        ajax::success(['message' => __('Dump API écrit dans le log JeeRemi.', __FILE__)]);
+    }
+
+    throw new Exception(__('Aucune méthode correspondante à : ', __FILE__) . $action);
 } catch (Exception $e) {
-    ajax::error($e->getMessage());
+    ajax::error(displayException($e), $e->getCode());
 }
