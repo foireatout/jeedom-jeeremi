@@ -47,7 +47,7 @@
 
     <!-- Veilleuse -->
     <div class="jeeremi-light-box">
-      <i class="far fa-lightbulb jeeremi-bulb-icon" title="Veilleuse : #veilleuse_val#%"></i>
+      <i class="far fa-lightbulb jeeremi-bulb-icon cursor" title="Cliquer pour allumer / éteindre la veilleuse"></i>
       <div class="jeeremi-slider-wrap">
         <input type="range" min="0" max="100" value="#veilleuse_val#"
                class="jeeremi-veilleuse-slider" data-cmd_id="#set_veilleuse_id#"
@@ -274,7 +274,10 @@
     #jeeremi_#uid# .jeeremi-bulb-icon {
       font-size: 19px;
       margin-bottom: 3px;
-      transition: color 0.2s, text-shadow 0.2s;
+      transition: color 0.2s, text-shadow 0.2s, transform 0.12s;
+    }
+    #jeeremi_#uid# .jeeremi-bulb-icon:hover {
+      transform: scale(1.12);
     }
     #jeeremi_#uid# .jeeremi-slider-wrap {
       display: flex;
@@ -526,6 +529,9 @@
       var faceLockTimer = null;
       var toastTimer = null;
 
+      var currentVeilleuse = Math.max(0, Math.min(100, parseInt('#veilleuse_val#', 10) || 0));
+      var lastOnVeilleuse = Math.max(1, Math.min(100, parseInt('#last_veilleuse_val#', 10) || 50));
+
       var segMap = {
         '0': 'abcdef', '1': 'bc',     '2': 'abdeg',  '3': 'abcdg',
         '4': 'bcfg',   '5': 'acdfg',  '6': 'acdefg', '7': 'abc',
@@ -595,6 +601,11 @@
 
       function applyGlow(pct) {
         pct = Math.max(0, Math.min(100, parseInt(pct, 10) || 0));
+        currentVeilleuse = pct;
+        if (pct > 0) {
+          lastOnVeilleuse = pct;
+        }
+
         var dome = root.querySelector('.jeeremi-dome');
         var topGlow = root.querySelector('.jeeremi-top-glow');
         var bulb = root.querySelector('.jeeremi-bulb-icon');
@@ -604,6 +615,9 @@
         if (bulb) {
           bulb.style.color = pct > 0 ? '#f5b800' : '';
           bulb.style.textShadow = pct > 0 ? ('0 0 ' + Math.round(pct / 8) + 'px rgba(245,184,0,0.9)') : 'none';
+          bulb.setAttribute('title', pct > 0
+            ? ('Éteindre la veilleuse (' + pct + '%)')
+            : ('Allumer la veilleuse (' + lastOnVeilleuse + '%)'));
         }
 
         if (dome) {
@@ -707,7 +721,7 @@
         target.style.display = willOpen ? 'block' : 'none';
       }
 
-      applyGlow('#veilleuse_val#');
+      applyGlow(currentVeilleuse);
       applyFace('#face_val#');
       applyRgb('#bg_rgb#');
       refreshScheduleVisibility();
@@ -765,6 +779,26 @@
       });
 
       var vSlider = root.querySelector('.jeeremi-veilleuse-slider');
+      var bulbIcon = root.querySelector('.jeeremi-bulb-icon');
+
+      if (bulbIcon && vSlider) {
+        bulbIcon.addEventListener('click', function () {
+          var prevVal = currentVeilleuse;
+          var targetVal = (prevVal > 0) ? 0 : (lastOnVeilleuse > 0 ? lastOnVeilleuse : 50);
+          vSlider.value = targetVal;
+          applyGlow(targetVal);
+          jeedom.cmd.execute({
+            id: vSlider.getAttribute('data-cmd_id'),
+            value: { slider: targetVal },
+            error: function () {
+              vSlider.value = prevVal;
+              applyGlow(prevVal);
+              showToast('API UrbanHello indisponible : veilleuse non modifiée');
+            }
+          });
+        });
+      }
+
       if (vSlider) {
         vSlider.addEventListener('input', function () {
           applyGlow(this.value);

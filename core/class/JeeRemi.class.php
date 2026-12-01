@@ -1328,6 +1328,14 @@ class JeeRemi extends eqLogic {
             $this->checkAndUpdateCmd('temperature', $temperature);
         }
 
+        if (isset($info['luminosity']) && is_numeric($info['luminosity'])) {
+            $lum = (int) $info['luminosity'];
+            $this->checkAndUpdateCmd('veilleuse', $lum);
+            if ($lum > 0) {
+                $this->setCache('last_veilleuse', $lum);
+            }
+        }
+
         if (isset($info['noise_notification_threshold']) && is_numeric($info['noise_notification_threshold'])) {
             $this->checkAndUpdateCmd('noise_threshold', (int) $info['noise_notification_threshold']);
         }
@@ -1463,7 +1471,7 @@ class JeeRemi extends eqLogic {
              . '</svg></div>';
     }
 
-    public function toHtml($_version = 'dashboard') {
+public function toHtml($_version = 'dashboard') {
         $useWidget = $this->getConfiguration('usePluginWidget', 1);
         if (in_array($useWidget, [0, '0', false], true)) {
             return parent::toHtml($_version);
@@ -1497,11 +1505,21 @@ class JeeRemi extends eqLogic {
             return is_object($cmd) ? $cmd->getId() : '';
         };
 
-        $visual = $this->getVisualState();
-        $rgb    = $visual['rgb'];
-        $online = (int) $getVal('online', 0) === 1;
-        $alive  = (int) $getVal('alive', 0) === 1;
+        $visual   = $this->getVisualState();
+        $rgb      = $visual['rgb'];
+        $online   = (int) $getVal('online', 0) === 1;
+        $alive    = (int) $getVal('alive', 0) === 1;
         $sdStatus = (int) $getVal('sd_status', 0);
+
+        $curVeilleuse  = (int) $getVal('veilleuse', 0);
+        $lastVeilleuse = (int) $this->getCache('last_veilleuse', 0);
+        if ($curVeilleuse > 0 && $lastVeilleuse !== $curVeilleuse) {
+            $lastVeilleuse = $curVeilleuse;
+            $this->setCache('last_veilleuse', $lastVeilleuse);
+        }
+        if ($lastVeilleuse <= 0) {
+            $lastVeilleuse = 50;
+        }
 
         $nextOpen  = trim((string) $getVal('next_open_time', '--:--'));
         $nextClose = trim((string) $getVal('next_close_time', '--:--'));
@@ -1548,10 +1566,10 @@ class JeeRemi extends eqLogic {
                 if ($aid === '') {
                     continue;
                 }
-                $state = !empty($al['enabled']) ? '1' : '0';
+                $state    = !empty($al['enabled']) ? '1' : '0';
                 $btnClass = ($state === '1') ? 'btn-success' : 'btn-default';
                 $btnLabel = ($state === '1') ? 'ON' : 'OFF';
-                $label = htmlspecialchars(($al['time'] ?? '') . ' – ' . ($al['name'] ?? 'Réveil'), ENT_QUOTES, 'UTF-8');
+                $label    = htmlspecialchars(($al['time'] ?? '') . ' – ' . ($al['name'] ?? 'Réveil'), ENT_QUOTES, 'UTF-8');
 
                 $alarmsDrawerHtml .= '<div class="jeeremi-alarm-item">'
                     . '<span>' . $label . '</span>'
@@ -1566,7 +1584,8 @@ class JeeRemi extends eqLogic {
 
         $replace['#refresh_id#']          = $getId('action', 'refresh');
         $replace['#veilleuse_id#']        = $getId('info', 'veilleuse');
-        $replace['#veilleuse_val#']       = (int) $getVal('veilleuse', 0);
+        $replace['#veilleuse_val#']       = $curVeilleuse;
+        $replace['#last_veilleuse_val#']  = $lastVeilleuse;
         $replace['#set_veilleuse_id#']    = $getId('action', 'set_veilleuse');
         $replace['#light_min_id#']        = $getId('info', 'light_min');
         $replace['#light_min_val#']       = (int) $getVal('light_min', 0);
