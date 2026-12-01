@@ -18,6 +18,13 @@ function JeeRemi_install() {
     if ($u === '' || $p === '') {
         config::save('deamonAutoMode', 0, 'JeeRemi');
     }
+
+    message::add(
+        'JeeRemi',
+        __('JeeRemi v1.3.0 installé : renseignez vos identifiants UrbanHello puis cliquez sur "Sauvegarder, synchroniser et lancer", et vérifiez que le démon est bien démarré.', __FILE__),
+        __('Configuration du plugin JeeRemi', __FILE__),
+        'jeeremi_daemon_check'
+    );
 }
 
 function JeeRemi_update() {
@@ -27,11 +34,13 @@ function JeeRemi_update() {
     $p = (string) config::byKey('password', 'JeeRemi', '');
     if ($u === '' || $p === '') {
         config::save('deamonAutoMode', 0, 'JeeRemi');
+        $msg = __('JeeRemi v1.3.0 : renseignez vos identifiants UrbanHello dans la configuration du plugin puis cliquez sur "Sauvegarder, synchroniser et lancer" afin de démarrer le démon.', __FILE__);
     } else {
         // Migration transparente depuis la v1.2.4 : initialise lastAuthHash pour conserver le sessionToken existant
         if (config::byKey('lastAuthHash', 'JeeRemi', '') === '' && config::byKey('sessionToken', 'JeeRemi', '') !== '') {
             config::save('lastAuthHash', hash('sha256', $u . ':' . $p), 'JeeRemi');
         }
+        $msg = __('Mise à jour JeeRemi v1.3.0 : pensez à ouvrir la configuration du plugin pour vérifier que le démon est bien démarré.', __FILE__);
     }
 
     require_once dirname(__FILE__) . '/../core/class/JeeRemi.class.php';
@@ -41,6 +50,13 @@ function JeeRemi_update() {
         }
         $eq->emptyCacheWidget();
     }
+
+    message::add(
+        'JeeRemi',
+        $msg,
+        __('Vérifier le démon dans la configuration du plugin', __FILE__),
+        'jeeremi_daemon_check'
+    );
 }
 
 function JeeRemi_remove() {
@@ -48,4 +64,5 @@ function JeeRemi_remove() {
         JeeRemi::deamon_stop();
     }
     JeeRemi_cleanup_legacy_python();
+    message::removeAll('JeeRemi');
 }

@@ -132,9 +132,8 @@
           <path d="M 65,116 Q 90,144 115,116" fill="none" stroke="#ffffff" stroke-width="6.5" stroke-linecap="round"/>
         </g>
 
-        <text class="jeeremi-clock-h" x="83" y="182" text-anchor="end" fill="#ffffff" font-family="monospace" font-weight="700" font-size="34">#clock_hour#</text>
-        <text x="90" y="182" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="700" font-size="34">:</text>
-        <text class="jeeremi-clock-m" x="97" y="182" text-anchor="start" fill="#ffffff" font-family="monospace" font-weight="700" font-size="34">#clock_min#</text>
+        <!-- Horloge 7 segments SVG fidèle au REMI physique -->
+        #clock_svg#
       </svg>
     </div>
 
@@ -527,6 +526,12 @@
       var faceLockTimer = null;
       var toastTimer = null;
 
+      var segMap = {
+        '0': 'abcdef', '1': 'bc',     '2': 'abdeg',  '3': 'abcdg',
+        '4': 'bcfg',   '5': 'acdfg',  '6': 'acdefg', '7': 'abc',
+        '8': 'abcdefg','9': 'abcdfg', '':  ''
+      };
+
       function escapeHtml(str) {
         return String(str || '')
           .replace(/&/g, '&amp;')
@@ -570,14 +575,21 @@
 
       function updateClock() {
         var now = new Date();
-        // Pas de 0 à gauche si < 10h, sans centrage (les ":" restent fixes au centre)
-        var hh = String(now.getHours());
-        var mm = ('0' + now.getMinutes()).slice(-2);
-        root.querySelectorAll('.jeeremi-clock-h').forEach(function (el) {
-          el.textContent = hh;
-        });
-        root.querySelectorAll('.jeeremi-clock-m').forEach(function (el) {
-          el.textContent = mm;
+        var h = now.getHours();
+        var m = now.getMinutes();
+        // Pas de 0 à gauche si < 10h, deux-points fixes au centre
+        var digits = {
+          h1: h >= 10 ? String(Math.floor(h / 10)) : '',
+          h2: String(h % 10),
+          m1: String(Math.floor(m / 10)),
+          m2: String(m % 10)
+        };
+        root.querySelectorAll('.jeeremi-seg-digit').forEach(function (g) {
+          var pos = g.getAttribute('data-pos');
+          var active = segMap[digits[pos]] || '';
+          g.querySelectorAll('polygon[data-seg]').forEach(function (p) {
+            p.style.display = (active.indexOf(p.getAttribute('data-seg')) !== -1) ? '' : 'none';
+          });
         });
       }
 

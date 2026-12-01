@@ -196,6 +196,7 @@ class JeeRemi extends eqLogic {
         for ($i = 0; $i < 20; $i++) {
             $info = self::deamon_info();
             if ($info['state'] === 'ok') {
+                message::removeAll('JeeRemi', 'jeeremi_daemon_check');
                 return true;
             }
             usleep(500000);
@@ -643,18 +644,64 @@ class JeeRemi extends eqLogic {
         }
     }
 
-    /**
-     * Rendu horaire fidèle à l'écran physique REMI :
-     * pas de zéro à gauche si heure < 10 (ex: 9:34) et pas de centrage (les ":" restent fixes au centre).
-     */
-    private static function renderRemiClockSvg($fontSize = '34', $hour = null, $min = null) {
-        $h = ($hour !== null) ? (string) ((int) $hour) : date('G');
-        $m = ($min !== null) ? str_pad((string) ((int) $min), 2, '0', STR_PAD_LEFT) : date('i');
-        $fs = htmlspecialchars((string) $fontSize, ENT_QUOTES, 'UTF-8');
 
-        return '<text class="jeeremi-clock-h" x="83" y="182" text-anchor="end" fill="#ffffff" font-family="monospace" font-weight="700" font-size="' . $fs . '">' . $h . '</text>'
-             . '<text x="90" y="182" text-anchor="middle" fill="#ffffff" font-family="monospace" font-weight="700" font-size="' . $fs . '">:</text>'
-             . '<text class="jeeremi-clock-m" x="97" y="182" text-anchor="start" fill="#ffffff" font-family="monospace" font-weight="700" font-size="' . $fs . '">' . $m . '</text>';
+    private static function renderRemiClockSvg($hour = null, $min = null) {
+        $hNum = ($hour !== null) ? (int) $hour : (int) date('G');
+        $mNum = ($min !== null) ? (int) $min : (int) date('i');
+
+        $digits = [
+            'h1' => ($hNum >= 10) ? (string) ((int) floor($hNum / 10)) : '',
+            'h2' => (string) ($hNum % 10),
+            'm1' => (string) ((int) floor($mNum / 10)),
+            'm2' => (string) ($mNum % 10),
+        ];
+
+        $segMap = [
+            '0' => 'abcdef',
+            '1' => 'bc',
+            '2' => 'abdeg',
+            '3' => 'abcdg',
+            '4' => 'bcfg',
+            '5' => 'acdfg',
+            '6' => 'acdefg',
+            '7' => 'abc',
+            '8' => 'abcdefg',
+            '9' => 'abcdfg',
+            ''  => '',
+        ];
+
+        $polys = [
+            'a' => '1.0,0 15.0,0 11.4,3.6 4.6,3.6',
+            'b' => '16.0,1.0 16.0,12.4 14.9,12.7 12.4,10.2 12.4,4.6',
+            'c' => '16.0,14.6 16.0,26.0 12.4,22.4 12.4,16.8 14.9,14.3',
+            'd' => '4.6,23.4 11.4,23.4 15.0,27.0 1.0,27.0',
+            'e' => '0,14.6 1.1,14.3 3.6,16.8 3.6,22.4 0,26.0',
+            'f' => '0,1.0 3.6,4.6 3.6,10.2 1.1,12.7 0,12.4',
+            'g' => '2.3,13.5 4.1,11.7 11.9,11.7 13.7,13.5 11.9,15.3 4.1,15.3',
+        ];
+
+        $xPos = [
+            'h1' => 44,
+            'h2' => 65,
+            'm1' => 99,
+            'm2' => 120,
+        ];
+
+        $out = '<g class="jeeremi-clock-7seg" shape-rendering="geometricPrecision">';
+        foreach ($xPos as $pos => $x) {
+            $active = $segMap[$digits[$pos]] ?? '';
+            $out .= '<g class="jeeremi-seg-digit" data-pos="' . $pos . '" transform="translate(' . $x . ',158)" fill="#ffffff" stroke="#ffffff" stroke-width="0.35" stroke-linejoin="round">';
+            foreach ($polys as $seg => $pts) {
+                $style = (strpos($active, $seg) !== false) ? '' : ' style="display:none;"';
+                $out .= '<polygon data-seg="' . $seg . '" points="' . $pts . '"' . $style . '/>';
+            }
+            $out .= '</g>';
+        }
+        $out .= '<circle cx="90" cy="166.5" r="2.0" fill="#ffffff"/>'
+              . '<circle cx="90" cy="176.5" r="2.0" fill="#ffffff"/>'
+              . '</g>';
+
+        return $out;
     }
 
     public static function renderRemiDataUri($rgb = '62,177,200', $face = 'awakeFace') {
@@ -665,7 +712,7 @@ class JeeRemi extends eqLogic {
         $svg = '<svg xmlns="http://www.w3.org/2000/svg" width="180" height="220" viewBox="0 0 180 220">'
              . '<path d="M 22,92 A 68,68 0 0,1 158,92 L 168,194 Q 169,212 151,212 L 29,212 Q 11,212 12,194 Z" fill="rgb(' . $cleanRgb . ')"/>'
              . self::getFaceSvgElements($face, false)
-             . self::renderRemiClockSvg('34')
+             . self::renderRemiClockSvg()
              . '</svg>';
         return 'data:image/svg+xml;base64,' . base64_encode($svg);
     }
@@ -685,7 +732,7 @@ class JeeRemi extends eqLogic {
             $disp = ($k === $activeFace) ? '' : ' style="display:none;"';
             $out .= '<g class="jeeremi-preview-face" data-face="' . $k . '"' . $disp . '>' . self::getFaceSvgElements($k, false) . '</g>';
         }
-        $out .= self::renderRemiClockSvg('34') . '</svg>';
+        $out .= self::renderRemiClockSvg() . '</svg>';
         return $out;
     }
 
@@ -1412,7 +1459,7 @@ class JeeRemi extends eqLogic {
              . '<svg viewBox="0 0 180 220" xmlns="http://www.w3.org/2000/svg">'
              . '<path class="jeeremi-mini-dome" d="M 22,92 A 68,68 0 0,1 158,92 L 168,194 Q 169,212 151,212 L 29,212 Q 11,212 12,194 Z" fill="rgb(' . $rgb . ')"/>'
              . self::getFaceSvgElements($faceKey, true)
-             . self::renderRemiClockSvg('30')
+             . self::renderRemiClockSvg()
              . '</svg></div>';
     }
 
@@ -1568,6 +1615,7 @@ class JeeRemi extends eqLogic {
         $replace['#faces_mini_html#']     = $facesMiniHtml;
         $replace['#music_options_html#']  = $musicOptionsHtml;
         $replace['#alarms_drawer_html#']  = $alarmsDrawerHtml;
+        $replace['#clock_svg#']           = self::renderRemiClockSvg();
         $replace['#clock_hour#']          = date('G');
         $replace['#clock_min#']           = date('i');
 
