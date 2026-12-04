@@ -1,164 +1,233 @@
 <?php
 if (!isConnect('admin')) {
-  throw new Exception('{{401 - Accès non autorisé}}');
+    throw new Exception('{{401 - Accès non autorisé}}');
 }
-sendVarToJS('eqType', 'JeeRemi');
-$eqLogics = eqLogic::byType('JeeRemi');
+require_once dirname(__FILE__) . '/../../core/class/JeeRemi.class.php';
+
+$plugin = plugin::byId('JeeRemi');
+sendVarToJS('eqType', $plugin->getId());
+$eqLogics = JeeRemi::byType($plugin->getId());
+
+$remiVisuals = [];
+foreach ($eqLogics as $eqLogic) {
+    if (method_exists($eqLogic, 'getVisualState')) {
+        $remiVisuals[$eqLogic->getId()] = $eqLogic->getVisualState();
+    } else {
+        $rgb = '';
+        $rgbCmd = $eqLogic->getCmd('info', 'background_color_rgb');
+        if (is_object($rgbCmd)) {
+            $raw = preg_replace('/[^0-9,]/', '', (string) $rgbCmd->execCmd());
+            if (count(explode(',', $raw)) === 3) {
+                $rgb = $raw;
+            }
+        }
+        if ($rgb === '') {
+            $colorCmd = $eqLogic->getCmd('info', 'background_color');
+            $colorName = is_object($colorCmd) ? trim((string) $colorCmd->execCmd()) : 'blue';
+            $arr = JeeRemi::COLOR_MAP[$colorName] ?? JeeRemi::COLOR_MAP['blue'];
+            $rgb = implode(',', $arr);
+        }
+        $faceCmd = $eqLogic->getCmd('info', 'face');
+        $face = is_object($faceCmd) ? trim((string) $faceCmd->execCmd()) : 'awakeFace';
+        $remiVisuals[$eqLogic->getId()] = ['rgb' => $rgb, 'face' => ($face !== '' ? $face : 'awakeFace')];
+    }
+}
+sendVarToJS('jeeremiVisuals', $remiVisuals);
 ?>
 
 <div class="row row-overflow">
-
-  <!-- Colonne gauche masquée (liste compacte) -->
-  <div class="col-lg-2 col-sm-3 col-xs-12" id="hidCol" style="display:none;">
-    <div class="bs-sidebar">
-      <ul id="ul_eqLogic" class="nav nav-list bs-sidenav">
-        <li class="filter" style="margin-bottom: 5px;">
-          <input class="filter form-control input-sm" placeholder="{{Rechercher}}" style="width: 100%"/>
-        </li>
-        <?php
-        foreach ($eqLogics as $eqLogic) {
-          echo '<li class="cursor li_eqLogic" data-eqLogic_id="' . $eqLogic->getId() . '"><a>' . $eqLogic->getHumanName(true) . '</a></li>';
-        }
-        ?>
-      </ul>
-    </div>
-  </div>
-
-  <!-- Zone principale : vignettes -->
-  <div class="col-lg-12 eqLogicThumbnailDisplay" id="listCol">
-
+  <!-- Liste des équipements -->
+  <div class="col-xs-12 eqLogicThumbnailDisplay">
     <legend><i class="fas fa-cog"></i> {{Gestion}}</legend>
-
     <div class="eqLogicThumbnailContainer">
-
-      <!-- Bouton Configuration plugin -->
+      <div class="cursor eqLogicAction logoPrimary" data-action="syncRemi">
+        <i class="fas fa-sync"></i>
+        <br/>
+        <span>{{Synchroniser}}</span>
+      </div>
       <div class="cursor eqLogicAction logoSecondary" data-action="gotoPluginConf">
-        <i class="fas fa-wrench"></i><br/>
+        <i class="fas fa-wrench"></i>
+        <br/>
         <span>{{Configuration}}</span>
       </div>
-
     </div>
 
-    <input class="form-control" placeholder="{{Rechercher}}" id="in_searchEqlogic" style="margin:10px 0;"/>
+    <legend><i class="fas fa-clock"></i> {{Mes REMI}}</legend>
+    <?php if (count($eqLogics) === 0) { ?>
+      <br/>
+      <div class="text-center" style="font-size:1.2em;font-weight:bold;">
+        {{Aucun réveil REMI trouvé. Configurez votre compte UrbanHello puis cliquez sur "Synchroniser".}}
+      </div>
+    <?php } else { ?>
+      <div class="input-group" style="margin:5px;">
+        <input class="form-control roundedLeft" placeholder="{{Rechercher}}" id="in_searchEqlogic"/>
+        <div class="input-group-btn">
+          <a id="bt_resetSearch" class="btn" style="width:30px"><i class="fas fa-times"></i></a>
+          <a class="btn roundedRight hidden" id="bt_pluginDisplayAsTable" data-coreSupport="1" data-state="0"><i class="fas fa-grip-lines"></i></a>
+        </div>
+      </div>
 
-    <legend><i class="fas fa-home" id="butCol"></i> {{Mes Equipements}}</legend>
+      <div class="eqLogicThumbnailContainer">
+        <?php
+        foreach ($eqLogics as $eqLogic) {
+            $opacity = ($eqLogic->getIsEnable()) ? '' : 'disableCard';
+            $vis = $remiVisuals[$eqLogic->getId()];
+            $imgDataUri = JeeRemi::renderRemiDataUri($vis['rgb'], $vis['face']);
 
-    <div class="eqLogicThumbnailContainer">
-      <?php
-      $validColors = ['blue', 'pink', 'yellow', 'grey'];
-
-      foreach ($eqLogics as $eqLogic) {
-
-        $opacity = ($eqLogic->getIsEnable()) ? '' : 'disableCard';
-
-        // Récupération background_color
-        $bgColorCmd = $eqLogic->getCmd(null, 'background_color');
-        $bgColorValue = 'blue';
-        if (is_object($bgColorCmd)) {
-          try {
-            $cmdValue = trim($bgColorCmd->execCmd());
-            if (in_array($cmdValue, $validColors)) {
-              $bgColorValue = $cmdValue;
-            }
-          } catch (Exception $e) {}
+            echo '<div class="eqLogicDisplayCard cursor ' . $opacity . '" data-eqLogic_id="' . $eqLogic->getId() . '">';
+            echo '<img src="' . $imgDataUri . '" style="object-fit:contain;"/>';
+            echo '<br/>';
+            echo '<span class="name">' . $eqLogic->getHumanName(true, true) . '</span>';
+            echo '</div>';
         }
-
-        $icon = 'plugins/JeeRemi/plugin_info/img/' . $bgColorValue . '.png';
-
-        echo '<div class="eqLogicDisplayCard cursor ' . $opacity . '" data-eqLogic_id="' . $eqLogic->getId() . '" style="background-color:#fff;height:200px;margin-bottom:10px;padding:5px;border-radius:3px;width:160px;margin-left:10px;">';
-        echo '<center>';
-        echo '<img src="' . $icon . '" style="height:105px;width:95px;"/>';
-        echo '</center>';
-        echo '<span style="font-size:1.1em;position:relative;top:10px;word-break:break-word;"><center>' . $eqLogic->getHumanName(true,true) . '</center></span>';
-        echo '</div>';
-      }
-      ?>
-    </div>
+        ?>
+      </div>
+    <?php } ?>
   </div>
 
-  <!-- Panneau détaillé d'un équipement -->
-  <div class="col-lg-10 col-md-9 col-sm-8 eqLogic" style="border-left:1px solid #EEE;padding-left:25px;display:none;">
-
-    <a class="btn btn-success eqLogicAction pull-right" data-action="save"><i class="fas fa-check-circle"></i> {{Sauvegarder}}</a>
-    <a class="btn btn-danger eqLogicAction pull-right" data-action="remove" style="margin-right:5px;"><i class="fas fa-minus-circle"></i> {{Supprimer}}</a>
-    <a class="btn btn-default eqLogicAction pull-right" data-action="configure" style="margin-right:5px;"><i class="fas fa-cogs"></i> {{Configuration avancée}}</a>
+  <!-- Panneau de configuration d'un équipement -->
+  <div class="col-xs-12 eqLogic" style="display:none;">
+    <div class="input-group pull-right" style="display:inline-flex;">
+      <span class="input-group-btn">
+        <a class="btn btn-sm btn-info eqLogicAction roundedLeft" data-action="refreshRemi" title="{{Rafraîchir depuis UrbanHello}}">
+          <i class="fas fa-sync"></i> {{Rafraîchir}}
+        </a>
+        <a class="btn btn-sm btn-default eqLogicAction" data-action="dumpRemi" title="{{Écrire le JSON brut de l'API dans Analyse → Logs → JeeRemi}}">
+          <i class="fas fa-bug"></i> {{Dump API}}
+        </a>
+        <a class="btn btn-sm btn-default eqLogicAction" data-action="configure">
+          <i class="fas fa-cogs"></i><span class="hidden-xs"> {{Configuration avancée}}</span>
+        </a>
+        <a class="btn btn-sm btn-success eqLogicAction" data-action="save">
+          <i class="fas fa-check-circle"></i> {{Sauvegarder}}
+        </a>
+        <a class="btn btn-sm btn-danger eqLogicAction roundedRight" data-action="remove">
+          <i class="fas fa-minus-circle"></i> {{Supprimer}}
+        </a>
+      </span>
+    </div>
 
     <ul class="nav nav-tabs" role="tablist">
-      <li role="presentation"><a href="#" class="eqLogicAction" data-action="returnToThumbnailDisplay"><i class="fas fa-arrow-circle-left"></i></a></li>
-      <li role="presentation" class="active"><a href="#eqlogictab" role="tab" data-toggle="tab"><i class="fas fa-tachometer-alt"></i> {{Equipement}}</a></li>
-      <li role="presentation"><a href="#commandtab" role="tab" data-toggle="tab"><i class="fas fa-list"></i> {{Commandes}}</a></li>
+      <li role="presentation">
+        <a href="#" class="eqLogicAction" aria-controls="home" role="tab" data-toggle="tab" data-action="returnToThumbnailDisplay">
+          <i class="fas fa-arrow-circle-left"></i>
+        </a>
+      </li>
+      <li role="presentation" class="active">
+        <a href="#eqlogictab" aria-controls="home" role="tab" data-toggle="tab">
+          <i class="fas fa-tachometer-alt"></i> {{Équipement}}
+        </a>
+      </li>
+      <li role="presentation">
+        <a href="#commandtab" aria-controls="profile" role="tab" data-toggle="tab">
+          <i class="fas fa-list"></i> {{Commandes}}
+        </a>
+      </li>
     </ul>
 
-    <div class="tab-content" style="height:calc(100% - 50px);overflow:auto;overflow-x:hidden;">
-
-      <!-- Onglet Equipement -->
+    <div class="tab-content">
+      <!-- Onglet Équipement -->
       <div role="tabpanel" class="tab-pane active" id="eqlogictab">
         <form class="form-horizontal">
           <fieldset>
-            <div class="form-group">
-              <label class="col-sm-3 control-label">{{Nom}}</label>
-              <div class="col-sm-3">
-                <input type="text" class="eqLogicAttr form-control" data-l1key="id" style="display:none;"/>
-                <input type="text" class="eqLogicAttr form-control" data-l1key="name" placeholder="{{Nom de l'équipement}}"/>
-              </div>
-            </div>
+            <div class="col-lg-6">
+              <legend><i class="fas fa-wrench"></i> {{Paramètres généraux}}</legend>
 
-            <div class="form-group">
-              <label class="col-sm-3 control-label">{{Objet parent}}</label>
-              <div class="col-sm-3">
-                <select class="form-control eqLogicAttr" data-l1key="object_id">
-                  <option value="">{{Aucun}}</option>
+              <div class="form-group">
+                <label class="col-sm-4 control-label">{{Nom de l'équipement}}</label>
+                <div class="col-sm-6">
+                  <input type="text" class="eqLogicAttr form-control" data-l1key="id" style="display:none;"/>
+                  <input type="text" class="eqLogicAttr form-control" data-l1key="name" placeholder="{{Nom du REMI}}"/>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-4 control-label">{{Objet parent}}</label>
+                <div class="col-sm-6">
+                  <select id="sel_object" class="eqLogicAttr form-control" data-l1key="object_id">
+                    <option value="">{{Aucun}}</option>
+                    <?php
+                    $options = '';
+                    foreach ((jeeObject::buildTree(null, false)) as $object) {
+                        $options .= '<option value="' . $object->getId() . '">' . str_repeat('&nbsp;&nbsp;', $object->getConfiguration('parentNumber')) . $object->getName() . '</option>';
+                    }
+                    echo $options;
+                    ?>
+                  </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-4 control-label">{{Catégorie}}</label>
+                <div class="col-sm-8">
                   <?php
-                  foreach (jeeObject::all() as $obj) {
-                    echo '<option value="'.$obj->getId().'">'.$obj->getName().'</option>';
+                  foreach (jeedom::getConfiguration('eqLogic:category') as $key => $value) {
+                      echo '<label class="checkbox-inline">';
+                      echo '<input type="checkbox" class="eqLogicAttr" data-l1key="category" data-l2key="' . $key . '" />' . $value['name'];
+                      echo '</label>';
                   }
                   ?>
-                </select>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-4 control-label">{{Options}}</label>
+                <div class="col-sm-6">
+                  <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="isEnable" checked/>{{Activer}}</label>
+                  <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="isVisible" checked/>{{Visible}}</label>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <label class="col-sm-4 control-label">{{Widget graphique REMI}}</label>
+                <div class="col-sm-6">
+                  <label class="checkbox-inline">
+                    <input type="checkbox" class="eqLogicAttr" data-l1key="configuration" data-l2key="usePluginWidget" checked/>
+                    {{Activer le widget dédié sur le Dashboard}}
+                  </label>
+                </div>
               </div>
             </div>
 
-            <div class="form-group">
-              <label class="col-sm-3 control-label">{{Catégorie}}</label>
-              <div class="col-sm-8">
-                <?php
-                foreach (jeedom::getConfiguration('eqLogic:category') as $k => $v) {
-                  echo '<label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="category" data-l2key="'.$k.'"> '.$v['name'].'</label>';
-                }
-                ?>
+            <div class="col-lg-6">
+              <legend><i class="fas fa-info-circle"></i> {{Informations REMI}}</legend>
+
+              <div class="form-group">
+                <label class="col-sm-4 control-label">{{Identifiant UrbanHello}}</label>
+                <div class="col-sm-6">
+                  <span class="eqLogicAttr label label-info" data-l1key="logicalId" style="font-size:1em;"></span>
+                </div>
+              </div>
+
+              <div class="form-group">
+                <div class="col-sm-12 text-center" style="margin-top:20px;">
+                  <?php echo JeeRemi::renderRemiSvg('62,177,200', 'awakeFace', '155px', 'svg_remiPreview'); ?>
+                </div>
               </div>
             </div>
-
-            <div class="form-group">
-              <label class="col-sm-3 control-label">{{Options}}</label>
-              <div class="col-sm-8">
-                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="isEnable"> {{Activer}}</label>
-                <label class="checkbox-inline"><input type="checkbox" class="eqLogicAttr" data-l1key="isVisible"> {{Visible}}</label>
-              </div>
-            </div>
-
           </fieldset>
         </form>
       </div>
 
       <!-- Onglet Commandes -->
       <div role="tabpanel" class="tab-pane" id="commandtab">
-        <br/>
-        <table id="table_cmd" class="table table-bordered table-condensed">
-          <thead>
-            <tr>
-              <th class="hidden-xs">ID</th>
-              <th>{{Nom}}</th>
-              <th>{{Type}}</th>
-              <th>{{Logical ID}}</th>
-              <th>{{Options}}</th>
-              <th>{{Valeur}}</th>
-              <th>{{Action}}</th>
-            </tr>
-          </thead>
-          <tbody></tbody>
-        </table>
+        <div class="table-responsive" style="margin-top:10px;">
+          <table id="table_cmd" class="table table-bordered table-condensed">
+            <thead>
+              <tr>
+                <th class="hidden-xs" style="width:55px;">ID</th>
+                <th style="min-width:220px;">{{Nom}}</th>
+                <th style="width:130px;">{{Type}}</th>
+                <th style="min-width:150px;">{{Logical ID}}</th>
+                <th style="min-width:190px;">{{Options}}</th>
+                <th style="min-width:120px;">{{Valeur}}</th>
+                <th style="width:130px;">{{Actions}}</th>
+              </tr>
+            </thead>
+            <tbody></tbody>
+          </table>
+        </div>
       </div>
-
     </div>
   </div>
 </div>

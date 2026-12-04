@@ -1,3 +1,24 @@
+# 1.3.1 (04/12/2026)
+  - Correction d'un bug sur la veilleuse depuis la version 1.3.0
+# 1.3.0 (01/12/2026)
+- **Refonte du moteur 100 % PHP (abandon de Python) :** suppression complète des scripts Python, de l'environnement virtuel (`python_venv`) et des dépendances système/APT. Les appels API UrbanHello sont désormais exécutés nativement en PHP/cURL, avec nettoyage automatique de l'ancien dossier `python_venv` lors de la mise à jour.
+- **Ajout d'un service temps réel (démon LiveQuery PHP) :** connexion WebSocket persistante à Parse LiveQuery pour recevoir instantanément les mises à jour de vos REMI sur Jeedom.
+  - Backoff progressif (30 s à 300 s) avec jitter pour ne pas solliciter abusivement l'infrastructure UrbanHello lors de ses pics de charge (`502`/`504`/timeout).
+  - Logs explicites distinguant une indisponibilité de l'endpoint UrbanHello d'une erreur locale.
+  - Verrouillage automatique du démon tant que l'identifiant et le mot de passe ne sont pas renseignés.
+- **Fonctionnement hybride garanti sans démon :** le plugin reste 100 % utilisable même démon arrêté grâce au polling REST `cron15` (qui assure aussi un rattrapage automatique si aucune trame temps réel n'est reçue depuis plus de 20 minutes) et à `cronDaily` (synchronisation quotidienne des musiques et visages).
+- **Migration transparente depuis la v1.2.4 :** conservation stricte de tous les `logicalId` et IDs de commandes existants, réutilisation du `sessionToken` déjà enregistré et maintien de l'ensemble des réveils dans les listes `event_enable`/`event_disable` pour préserver vos scénarios.
+- **Nouveau widget Dashboard dédié :**
+  - Visuel SVG du REMI respectant sa couleur, avec halo lumineux dynamique lié à la veilleuse.
+  - Affichage de l'heure fidèle au REMI physique (pas de zéro à gauche avant 10 h, deux-points fixes sans centrage).
+  - Sélecteur visuel de visages (popover), tiroirs Musique, Réveils et Réglages (écran nuit + seuil bruit), alerte carte SD et badges Online/Alive avec diagnostic détaillé au survol.
+- **Page de configuration améliorée :** conservation du bouton **Tester la connexion** (test à blanc sans écraser la configuration) et remplacement de Synchroniser par **Sauvegarder, synchroniser et lancer** (valide, enregistre, synchronise les REMI et démarre le démon en un clic).
+- **Corrections et nouvelles commandes :**
+  - Correction de la formule de calcul de la température (`(temp - 50) / 5`).
+  - Ajout du visage Smiley (`smilyFace`, `Visage_num = 5`) et détection dynamique des visages.
+  - Ajout des commandes `set_music_mode`, `music_mode_label`, `refresh_musics`, `event_create`, `event_delete`, `next_open_time`, `next_close_time`, `noise_threshold`, `set_noise_threshold`, `background_color_rgb`, `set_background_color`, `sd_status`, `firmware_target`, `bluetooth_version`, `bluetooth_need_update`.
+  - Évolution de `event_set_param` (support du format multi-paramètres `clé=valeur;clé2=valeur2`, des clés `duration`/`length_min` et de `smilyFace`) et passage de `event_list` au format JSON.
+
 # 1.2.4 (09/09/2026)
 - Optimisation API & Session : mise en cache et réutilisation persistante du jeton de session et suppression des connexions systématiques (`login`) lors des crons et exécutions de commandes.
 - Gestion des erreurs : tolérance aux déconnexions nocturnes et micro-coupures de l'API avec seuil de 3 échecs consécutifs avant émission d'un log Jeedom.

@@ -1,39 +1,39 @@
 {
   "id": "JeeRemi",
   "name": "JeeRemi",
-  "description" : {
-	"fr_FR": "Plugin permettant de gérer les réveils REMI de la marque UrbanHello. Il permet de connaitre et de gérer: le visage affiché, la luminosité de la veilleuse et le volume. Il permet également de jouer/stopper une musique déjà stockée sur l'appareil, de connaitre la température de la pièce et si l'appareil est en ligne.",
-        "en_US": "This plugin allows you to manage REMI alarm clocks from the UrbanHello brand. It lets you view and manage the displayed face, the nightlight brightness, and the volume. It also allows you to play/pause music already stored on the device, check the room temperature, and see if the device is online.",
-	"es_ES": "Este complemento te permite administrar los despertadores REMI de UrbanHello. Te permite ver y administrar la esfera que se muestra, el brillo de la luz nocturna y el volumen. También te permite reproducir/pausar música almacenada en el dispositivo, comprobar la temperatura ambiente y ver si el dispositivo está conectado.",
-	"de_DE": "Dieses Plugin ermöglicht die Steuerung von REMI-Weckern der Marke UrbanHello. Sie können das angezeigte Zifferblatt, die Helligkeit des Nachtlichts und die Lautstärke anpassen. Außerdem können Sie bereits auf dem Gerät gespeicherte Musik abspielen/pausieren, die Raumtemperatur überprüfen und den Online-Status des Geräts einsehen.",
-	"it_IT": "Questo plugin consente di gestire le sveglie REMI del marchio UrbanHello. Consente di visualizzare e gestire il quadrante, la luminosità della luce notturna e il volume. Permette inoltre di riprodurre/mettere in pausa la musica già memorizzata sul dispositivo, controllare la temperatura ambiente e verificare se il dispositivo è online.",
-	"pt_PT": "Este plugin permite gerir despertadores REMI da marca UrbanHello. Permite visualizar e gerir o mostrador, o brilho da luz noturna e o volume. Permite ainda reproduzir/pausar músicas já armazenadas no dispositivo, verificar a temperatura ambiente e ver se o dispositivo está online."
+  "description": {
+    "fr_FR": "Plugin 100% PHP permettant de gérer en temps réel les réveils REMI de la marque UrbanHello : visage affiché, luminosité de la veilleuse et de l'écran de nuit, volume, lecture musicale, réveils programmés, seuil d'alerte bruit, température et état en ligne, avec widget Dashboard dédié.",
+    "en_US": "100% PHP plugin to manage UrbanHello REMI alarm clocks in real time: displayed face, nightlight and night-screen brightness, volume, music playback, alarms, noise threshold, room temperature and online status, with a dedicated Dashboard widget.",
+    "es_ES": "Complemento 100% PHP para gestionar en tiempo real los despertadores REMI de UrbanHello: rostro mostrado, brillo de la luz nocturna, volumen, música, alarmas, temperatura ambiente y estado en línea, con widget dedicado.",
+    "de_DE": "100% PHP-Plugin zur Echtzeitsteuerung von UrbanHello REMI-Weckern: angezeigtes Gesicht, Nachtlicht-Helligkeit, Lautstärke, Musikwiedergabe, Wecker, Raumtemperatur und Online-Status mit eigenem Dashboard-Widget.",
+    "it_IT": "Plugin 100% PHP per gestire in tempo reale le sveglie REMI di UrbanHello: volto visualizzato, luminosità luce notturna, volume, musica, sveglie, temperatura ambiente e stato online con widget dedicato.",
+    "pt_PT": "Plugin 100% PHP para gerir em tempo real os despertadores REMI da UrbanHello: rosto exibido, brilho da luz noturna, volume, música, alarmes, temperatura ambiente e estado online com widget dedicado."
   },
   "link": {
-	"forum": "https://community.jeedom.com/tag/plugin-jeeremi",
-	"video": ""
+    "forum": "https://community.jeedom.com/tag/plugin-jeeremi",
+    "video": ""
   },
-  "pluginVersion": "0.6",
+  "pluginVersion": "1.3.1",
   "licence": "AGPL",
   "author": "foireatout",
   "category": "communication",
   "require": "4.2",
-  "hasDependency": true,
-  "hasOwnDeamon": false,
-  "documentation":"https://github.com/foireatout/jeedom-jeeremi/blob/stable/README.md",
-  "documentation_beta":"https://github.com/foireatout/jeedom-jeeremi/blob/beta/README.md",
+  "hasDependency": false,
+  "hasOwnDeamon": true,
+  "documentation": "https://github.com/foireatout/jeedom-jeeremi/blob/stable/README.md",
+  "documentation_beta": "https://github.com/foireatout/jeedom-jeeremi/blob/beta/README.md",
   "changelog": "https://github.com/foireatout/jeedom-jeeremi/blob/stable/changelog.md",
   "changelog_beta": "https://github.com/foireatout/jeedom-jeeremi/blob/beta/changelog.md",
   "language": [
-	  "fr_FR"
+    "fr_FR"
   ],
   "compatibility": [
-		"smart",
-		"rpi",
-		"docker",
-		"diy",
-		"mobile",
-		"v4",
-		"atlas"
+    "smart",
+    "rpi",
+    "docker",
+    "diy",
+    "mobile",
+    "v4",
+    "atlas"
   ]
 }
