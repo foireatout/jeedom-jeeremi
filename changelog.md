@@ -1,3 +1,5 @@
+# 1.3.1 (04/12/2026)
+  - Correction d'un bug sur la veilleuse depuis la version 1.3.0
 # 1.3.0 (01/12/2026)
 - **Refonte du moteur 100 % PHP (abandon de Python) :** suppression complète des scripts Python, de l'environnement virtuel (`python_venv`) et des dépendances système/APT. Les appels API UrbanHello sont désormais exécutés nativement en PHP/cURL, avec nettoyage automatique de l'ancien dossier `python_venv` lors de la mise à jour.
 - **Ajout d'un service temps réel (démon LiveQuery PHP) :** connexion WebSocket persistante à Parse LiveQuery pour recevoir instantanément les mises à jour de vos REMI sur Jeedom.

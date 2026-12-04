@@ -21,12 +21,14 @@ class JeeRemiCmd extends cmd {
                     return $eq->syncMusics();
 
                 case 'set_veilleuse':
-                    $value = intval($_options['slider']);
-                    $result = JeeRemiApi::setLuminosity($token, $remiId, $value);
-                    $cmd = $eq->getCmd(null, 'veilleuse');
-                    if (is_object($cmd)) {
-                        $cmd->event($value);
+                    $value = max(0, min(100, (int) ($_options['slider'] ?? 0)));
+                    $result = JeeRemi::callApi(function ($token) use ($remiId, $value) {
+                        return JeeRemiApi::setLuminosity($token, $remiId, $value);
+                    });
+                    if ($result === false) {
+                        throw new Exception('Échec réglage veilleuse : ' . JeeRemiApi::getLastError());
                     }
+                    $eq->checkAndUpdateCmd('veilleuse', $value);
                     if ($value > 0) {
                         $eq->setCache('last_veilleuse', $value);
                     }
